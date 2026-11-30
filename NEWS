@@ -2,6 +2,10 @@ Libidn2 NEWS -- History of user-visible changes.                -*- outline -*-
 
 * Noteworthy changes in release ?.? (????-??-??) [?]
 
+** The library can be built natively on Windows with MSVC and NMake.
+See Makefile.msvc.  This needs neither a POSIX shell nor any other
+library, and uses the Windows API for locale encoding conversions.
+
 ** libidn2.pc features a 'License:' header.
 Patch by Nobuhiro Iwamatsu <iwamatsu@nigauri.org>.
 

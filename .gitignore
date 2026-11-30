@@ -20,6 +20,7 @@
 /autom4te.cache/
 /build-aux
 /build-aux/
+/build-msvc/
 /compat_reports/
 /config.cache
 /config.h

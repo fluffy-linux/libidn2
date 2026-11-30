@@ -23,6 +23,8 @@ SUBDIRS += tests
 
 EXTRA_DIST = cfg.mk maint.mk CONTRIBUTING.md DEPENDENCIES.md README.md
 EXTRA_DIST += COPYING COPYING.LESSERv3 COPYING.unicode COPYINGv2
+EXTRA_DIST += Makefile.msvc win32/config.h win32/generate.ps1 \
+	win32/test-codepage.c win32/uniconv.c
 
 check-valgrind:
 	$(MAKE) check LOG_COMPILER="valgrind --error-exitcode=301 --leak-check=yes --show-reachable=yes --track-origins=yes --suppressions=suppressions.valgrind"

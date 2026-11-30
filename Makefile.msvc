@@ -1,0 +1,347 @@
+# Makefile.msvc - build libidn2 with MSVC and NMake, without a POSIX shell
+#
+# Copyright (C) 2026 Christopher Meng
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <http://www.gnu.org/licenses/>.
+
+# This builds the library only. The idn2 tool, the translations and the
+# manual need the autotools build.
+#
+# Run it at the top of the source tree, from the Visual Studio command
+# prompt for the architecture that you want, such as the x64 Native Tools
+# Command Prompt:
+#
+#   nmake /f Makefile.msvc bootstrap       (only in a git checkout)
+#   nmake /f Makefile.msvc
+#   nmake /f Makefile.msvc check
+#   nmake /f Makefile.msvc PREFIX=C:\libidn2 install
+#
+# 'bootstrap' downloads gnulib, like ./bootstrap does. A release tarball
+# already has the parts of it that are needed.
+#
+# 'clean' removes what the other targets built with the same options,
+# and 'distclean' also removes the generated sources.
+#
+# Options, as NAME=VALUE arguments:
+#
+#   STATIC=1    Build a static library instead of a DLL. Code that uses
+#               it has to be compiled with /DIDN2_STATIC.
+#   DEBUG=1     Do not optimize, and use the debug C runtime.
+#   RUNTIME     The C runtime option, /MD or /MT. Default /MD.
+#   CC          The compiler, cl or clang-cl. Default cl.
+#   CFLAGS      More compiler options.
+#   LDFLAGS     More linker options, for the DLL.
+#   OUTDIR      Where to build, without spaces. Default build-msvc.
+#   PREFIX      Where to install. Default $(OUTDIR)\install.
+#   GNULIB_SRCDIR
+#               Use this gnulib checkout, then 'bootstrap' is not needed.
+#               No spaces here either.
+#   LIBUNISTRING_PREFIX
+#               Use the libunistring installed there, as include\ and
+#               lib\unistring.lib, instead of the subset in gnulib.
+#   LIBS        More libraries, such as the iconv.lib that a static
+#               libunistring needs.
+#
+# Builds for different architectures, STATIC and DEBUG do not get in each
+# other's way. After changing another option run 'clean' first.
+#
+# To cross-compile from a git checkout first do a native build, because
+# generating the tables means running programs built with $(CC).
+
+!IF EXIST(config.status)
+!ERROR This directory is configured for the autotools build, run 'make distclean' first.
+!ENDIF
+
+!IFNDEF OUTDIR
+OUTDIR = build-msvc
+!ENDIF
+!IFNDEF PREFIX
+PREFIX = $(OUTDIR)\install
+!ENDIF
+!IFNDEF RUNTIME
+RUNTIME = /MD
+!ENDIF
+!IFNDEF GNULIB_URL
+GNULIB_URL = https://https.git.savannah.gnu.org/git/gnulib.git
+!ENDIF
+
+# The version in the name is DLL_VERSION from configure.ac, to get the
+# same name as from libtool.
+DLL = idn2-0
+
+# The name of the directory below OUTDIR. It must not be empty, because
+# 'clean' removes that directory.
+!IF "$(VSCMD_ARG_TGT_ARCH)" == ""
+CONFIG = default
+!ELSE
+CONFIG = $(VSCMD_ARG_TGT_ARCH)
+!ENDIF
+!IF "$(STATIC)" == "1"
+CONFIG = $(CONFIG)-static
+!ENDIF
+!IF "$(DEBUG)" == "1"
+CONFIG = $(CONFIG)-debug
+CONFIG_CFLAGS = /Od $(RUNTIME)d
+!ELSE
+CONFIG_CFLAGS = /O2 $(RUNTIME)
+!ENDIF
+BINDIR = $(OUTDIR)\$(CONFIG)
+OBJDIR = $(BINDIR)\obj
+GENDIR = $(OUTDIR)\gen
+
+# A release tarball has these, a git checkout does not.
+
+!IF EXIST(gl\unistr.in.h)
+GLDIR = gl
+!ELSEIF DEFINED(GNULIB_SRCDIR)
+GLDIR = $(GNULIB_SRCDIR)\lib
+!ELSE
+GLDIR = gnulib\lib
+!ENDIF
+
+!IF EXIST(lib\idn2.h)
+IDN2_H = lib\idn2.h
+!ELSE
+IDN2_H = $(GENDIR)\idn2.h
+!ENDIF
+!IF EXIST(lib\data.c)
+DATA_C = lib\data.c
+!ELSE
+DATA_C = $(GENDIR)\data.c
+!ENDIF
+!IF EXIST(lib\tr46map_data.c)
+TR46MAP_DATA_C = lib\tr46map_data.c
+!ELSE
+TR46MAP_DATA_C = $(GENDIR)\tr46map_data.c
+!ENDIF
+
+# The object files.
+
+LIB_OBJS = \
+	$(OBJDIR)\bidi.obj \
+	$(OBJDIR)\context.obj \
+	$(OBJDIR)\data.obj \
+	$(OBJDIR)\decode.obj \
+	$(OBJDIR)\error.obj \
+	$(OBJDIR)\free.obj \
+	$(OBJDIR)\idna.obj \
+	$(OBJDIR)\lookup.obj \
+	$(OBJDIR)\punycode.obj \
+	$(OBJDIR)\register.obj \
+	$(OBJDIR)\tables.obj \
+	$(OBJDIR)\tr46map.obj \
+	$(OBJDIR)\version.obj
+
+GL_OBJS = $(OBJDIR)\gl\strverscmp.obj
+
+!IF DEFINED(LIBUNISTRING_PREFIX)
+LIB_CFLAGS = /DHAVE_LIBUNISTRING=1
+UNISTRING_CFLAGS = /I"$(LIBUNISTRING_PREFIX)\include"
+UNISTRING_LIB = "$(LIBUNISTRING_PREFIX)\lib\unistring.lib"
+TEST_ENV = set "PATH=$(LIBUNISTRING_PREFIX)\bin;%%PATH%%" &&
+!ELSE
+UNISTRING_CFLAGS = /I$(GENDIR)\gl
+GL_OBJS = $(GL_OBJS) \
+	$(OBJDIR)\gl\bidi_of.obj \
+	$(OBJDIR)\gl\c-strncasecmp.obj \
+	$(OBJDIR)\gl\canonical-decomposition.obj \
+	$(OBJDIR)\gl\categ_M.obj \
+	$(OBJDIR)\gl\categ_none.obj \
+	$(OBJDIR)\gl\categ_of.obj \
+	$(OBJDIR)\gl\categ_test.obj \
+	$(OBJDIR)\gl\combiningclass.obj \
+	$(OBJDIR)\gl\composition.obj \
+	$(OBJDIR)\gl\decompose-internal.obj \
+	$(OBJDIR)\gl\decomposition-table.obj \
+	$(OBJDIR)\gl\joiningtype_of.obj \
+	$(OBJDIR)\gl\nfc.obj \
+	$(OBJDIR)\gl\nfd.obj \
+	$(OBJDIR)\gl\scripts.obj \
+	$(OBJDIR)\gl\u32-cmp.obj \
+	$(OBJDIR)\gl\u32-cpy-alloc.obj \
+	$(OBJDIR)\gl\u32-cpy.obj \
+	$(OBJDIR)\gl\u32-normalize.obj \
+	$(OBJDIR)\gl\u32-strlen.obj \
+	$(OBJDIR)\gl\u32-to-u8.obj \
+	$(OBJDIR)\gl\u8-mbtoucr.obj \
+	$(OBJDIR)\gl\u8-strlen.obj \
+	$(OBJDIR)\gl\u8-to-u32.obj \
+	$(OBJDIR)\gl\u8-uctomb-aux.obj \
+	$(OBJDIR)\gl\u8-uctomb.obj \
+	$(OBJDIR)\gl\uniconv.obj
+!ENDIF
+
+# The tests use these in addition, and what is in GL_OBJS.
+TEST_OBJS = $(OBJDIR)\gl\getdelim.obj $(OBJDIR)\gl\getline.obj
+
+TESTS = \
+	$(BINDIR)\test-IdnaTest-txt.exe \
+	$(BINDIR)\test-codepage.exe \
+	$(BINDIR)\test-compat-punycode.exe \
+	$(BINDIR)\test-locale.exe \
+	$(BINDIR)\test-lookup.exe \
+	$(BINDIR)\test-punycode.exe \
+	$(BINDIR)\test-register.exe \
+	$(BINDIR)\test-strerror.exe \
+	$(BINDIR)\test-tounicode.exe \
+	$(BINDIR)\test-version.exe
+
+# This one includes a file that is generated with Perl, which a git
+# checkout does not have.
+!IF EXIST(tests\IdnaTest.inc)
+TESTS = $(TESTS) $(BINDIR)\test-IdnaTest-inc.exe
+!ENDIF
+
+# /utf-8 because the tests have UTF-8 strings. /we4013 makes it an error
+# to use undeclared functions, such as gnulib macros that win32\config.h
+# lacks. The /wd options are -Wno-sign-compare and -Wno-conversion, which
+# configure.ac does not want either.
+ALL_CFLAGS = /nologo /utf-8 /W3 /we4013 /wd4018 /wd4244 /wd4267 \
+	/Z7 $(CONFIG_CFLAGS) \
+	/D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_WARNINGS \
+	/DHAVE_CONFIG_H /Iwin32 /Ilib /I$(GENDIR) $(UNISTRING_CFLAGS) \
+	/I$(GLDIR) $(CFLAGS)
+!IF "$(STATIC)" == "1"
+ALL_CFLAGS = $(ALL_CFLAGS) /DIDN2_STATIC
+!ENDIF
+ALL_LIBS = $(UNISTRING_LIB) $(LIBS)
+
+!IF "$(STATIC)" == "1"
+LIBRARY = $(BINDIR)\idn2.lib
+!ELSE
+LIBRARY = $(BINDIR)\$(DLL).dll
+!ENDIF
+
+all: $(LIBRARY)
+
+$(LIBRARY): $(LIB_OBJS) $(GL_OBJS)
+!IF "$(STATIC)" == "1"
+	lib /nologo /out:$@ $**
+!ELSE
+	link /nologo /dll /debug /opt:ref /incremental:no \
+		/out:$@ /implib:$(BINDIR)\idn2.lib $(LDFLAGS) $** $(ALL_LIBS)
+!ENDIF
+
+# Generated sources.
+
+$(GLDIR)\unistr.in.h:
+	@echo There is no gnulib, run 'nmake /f Makefile.msvc bootstrap' first.
+	@exit 1
+
+$(GENDIR)\stamp: $(GLDIR)\unistr.in.h lib\idn2.h.in win32\generate.ps1
+	powershell -NoProfile -ExecutionPolicy Bypass -File win32\generate.ps1 \
+		-GnulibDir $(GLDIR) -OutDir $(GENDIR)
+	@echo done > $@
+
+$(GENDIR)\data.c: $(GENDIR)\stamp lib\gendata.c lib\Idna2008.txt
+	@if not exist $(OBJDIR) mkdir $(OBJDIR)
+	$(CC) $(ALL_CFLAGS) /Fo$(OBJDIR)\ /Fe$(OBJDIR)\gendata.exe lib\gendata.c
+	$(OBJDIR)\gendata.exe < lib\Idna2008.txt > $@.new
+	@move /y $@.new $@ > nul
+
+$(GENDIR)\tr46map_data.c: $(GENDIR)\stamp lib\gentr46map.c \
+		lib\IdnaMappingTable.txt lib\DerivedNormalizationProps.txt
+	@if not exist $(OBJDIR) mkdir $(OBJDIR)
+	$(CC) $(ALL_CFLAGS) /DSRCDIR=\"lib\" /Fo$(OBJDIR)\ \
+		/Fe$(OBJDIR)\gentr46map.exe lib\gentr46map.c
+	$(OBJDIR)\gentr46map.exe > $@.new
+	@move /y $@.new $@ > nul
+
+# Object files.
+
+$(LIB_OBJS) $(GL_OBJS) $(TEST_OBJS): $(GENDIR)\stamp win32\config.h
+
+$(LIB_OBJS): lib\bidi.h lib\context.h lib\data.h lib\idna.h lib\tables.h \
+		lib\tr46map.h
+
+$(OBJDIR)\tr46map.obj: $(TR46MAP_DATA_C)
+
+$(OBJDIR)\data.obj: $(DATA_C)
+	@if not exist $(OBJDIR) mkdir $(OBJDIR)
+	$(CC) /c $(ALL_CFLAGS) /Fo$@ $(DATA_C)
+
+{lib}.c{$(OBJDIR)}.obj::
+	@if not exist $(OBJDIR) mkdir $(OBJDIR)
+	$(CC) /c $(ALL_CFLAGS) $(LIB_CFLAGS) /DIDN2_BUILDING /Fo$(OBJDIR)\ $<
+
+{win32}.c{$(OBJDIR)\gl}.obj::
+	@if not exist $(OBJDIR)\gl mkdir $(OBJDIR)\gl
+	$(CC) /c $(ALL_CFLAGS) /Fo$(OBJDIR)\gl\ $<
+
+{$(GLDIR)}.c{$(OBJDIR)\gl}.obj::
+	@if not exist $(OBJDIR)\gl mkdir $(OBJDIR)\gl
+	$(CC) /c $(ALL_CFLAGS) /Fo$(OBJDIR)\gl\ $<
+
+{$(GLDIR)\unictype}.c{$(OBJDIR)\gl}.obj::
+	@if not exist $(OBJDIR)\gl mkdir $(OBJDIR)\gl
+	$(CC) /c $(ALL_CFLAGS) /Fo$(OBJDIR)\gl\ $<
+
+{$(GLDIR)\uninorm}.c{$(OBJDIR)\gl}.obj::
+	@if not exist $(OBJDIR)\gl mkdir $(OBJDIR)\gl
+	$(CC) /c $(ALL_CFLAGS) /Fo$(OBJDIR)\gl\ $<
+
+{$(GLDIR)\unistr}.c{$(OBJDIR)\gl}.obj::
+	@if not exist $(OBJDIR)\gl mkdir $(OBJDIR)\gl
+	$(CC) /c $(ALL_CFLAGS) /Fo$(OBJDIR)\gl\ $<
+
+# Tests. The DLL only exports the API, so they need their own copy of
+# the libunistring functions.
+
+$(OBJDIR)\gl.lib: $(GL_OBJS) $(TEST_OBJS)
+	lib /nologo /out:$@ $**
+
+$(TESTS): $(LIBRARY) $(OBJDIR)\gl.lib
+
+{tests}.c{$(BINDIR)}.exe:
+	$(CC) $(ALL_CFLAGS) /DSRCDIR=\"tests\" /Fo$(OBJDIR)\ /Fe$@ $< \
+		$(BINDIR)\idn2.lib $(OBJDIR)\gl.lib $(ALL_LIBS)
+
+{win32}.c{$(BINDIR)}.exe:
+	$(CC) $(ALL_CFLAGS) $(LIB_CFLAGS) /Fo$(OBJDIR)\ /Fe$@ $< \
+		$(BINDIR)\idn2.lib $(OBJDIR)\gl.lib $(ALL_LIBS)
+
+check: $(TESTS)
+	@$(TEST_ENV) for %%t in ($(TESTS)) do \
+		@(%%t > %%~dpnt.log 2>&1 && echo PASS: %%~nt) || \
+		(type %%~dpnt.log & echo FAIL: %%~nt & exit 1)
+
+install: all FORCE
+	@if not exist "$(PREFIX)\include" mkdir "$(PREFIX)\include"
+	@if not exist "$(PREFIX)\lib" mkdir "$(PREFIX)\lib"
+	copy /y $(IDN2_H) "$(PREFIX)\include\idn2.h"
+	copy /y $(BINDIR)\idn2.lib "$(PREFIX)\lib\idn2.lib"
+!IF "$(STATIC)" != "1"
+	@if not exist "$(PREFIX)\bin" mkdir "$(PREFIX)\bin"
+	copy /y $(BINDIR)\$(DLL).dll "$(PREFIX)\bin\$(DLL).dll"
+	copy /y $(BINDIR)\$(DLL).pdb "$(PREFIX)\bin\$(DLL).pdb"
+!ENDIF
+
+# 'git init' does nothing if there is a gnulib checkout already, but
+# without one the other commands would modify the libidn2 checkout.
+bootstrap: FORCE
+	git -c init.defaultBranch=master init --quiet gnulib
+	git -C gnulib config core.autocrlf false
+	for /f "tokens=2 delims==" %%r in ('findstr /b GNULIB_REVISION= bootstrap.conf') do \
+		@git -C gnulib fetch --depth 1 $(GNULIB_URL) %%r
+	git -C gnulib checkout --quiet FETCH_HEAD
+
+# There are files called bootstrap and INSTALL, which would make NMake
+# think that there is nothing to do for the targets with those names.
+FORCE:
+
+clean:
+	if exist $(BINDIR) rmdir /s /q $(BINDIR)
+
+distclean: clean
+	if exist $(GENDIR) rmdir /s /q $(GENDIR)

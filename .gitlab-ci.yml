@@ -889,6 +889,27 @@ Windows-MINGW64:
     time make -j$(nproc) V=1 -k check VERBOSE=t'
   - C:\msys64\usr\bin\bash -lc 'grep ^PASS */tests/test-register.log'
 
+# Makefile.msvc, in the git checkout and with the tarball
+Windows-MSVC:
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  - if: $LIBIDN2_CI_RUN_WINDOWS_JOBS
+  tags: [ saas-windows-medium-amd64 ]
+  stage: test
+  needs: [B-Trisquel11]
+  variables:
+    CFLAGS: "/WX"
+  script:
+  - $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+  - $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+  - $vcvars = "$vs\VC\Auxiliary\Build\vcvars64.bat"
+  - cmd /c "`"$vcvars`" && nmake /f Makefile.msvc bootstrap check"
+  - cmd /c "`"$vcvars`" && nmake /f Makefile.msvc STATIC=1 check"
+  - tar xf (Resolve-Path -Relative out/b-trisquel11/*-*.tar.gz)
+  - cd (Resolve-Path libidn2-*)
+  - cmd /c "`"$vcvars`" && nmake /f Makefile.msvc check"
+
 Debian5:
   image: debian/eol:lenny
   stage: test

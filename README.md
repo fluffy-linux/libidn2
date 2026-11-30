@@ -94,6 +94,27 @@ make
 make check
 ```
 
+## Building natively on Windows
+
+The library can also be built with Microsoft Visual C++ and NMake.  This
+needs neither a POSIX shell nor any of the dependencies.  Open the
+Visual Studio command prompt for the architecture that you want, such as
+the x64 Native Tools Command Prompt, and at the top of the source tree
+run:
+
+```
+nmake /f Makefile.msvc
+nmake /f Makefile.msvc check
+nmake /f Makefile.msvc PREFIX=C:\libidn2 install
+```
+
+In a git checkout run `nmake /f Makefile.msvc bootstrap` before that, to
+download [gnulib](https://www.gnu.org/software/gnulib/).
+
+The comments in [Makefile.msvc](Makefile.msvc) describe the options, for
+example to build a static library.  The idn2 tool, the translations and
+the manual are not built this way.
+
 # Contributing
 
 See [the contributing document](CONTRIBUTING.md).

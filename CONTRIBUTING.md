@@ -59,6 +59,15 @@ dnf install -y texinfo texinfo-tex texlive gtk-doc dblatex
 dnf install -y libabigail glibc-gconv-extra
 ```
 
+openSUSE:
+```
+zypper install -y make gcc
+zypper install -y git autoconf automake libtool gettext-devel patch gperf
+zypper install -y libunistring-devel valgrind gengetopt help2man
+zypper install -y texinfo texlive-texinfo texlive gtk-doc dblatex
+zypper install -y libabigail-tools glibc-gconv-modules-extra
+```
+
 On macOS with Xcode and Homebrew:
 ```
 brew install autoconf automake libtool gengetopt help2man texinfo

@@ -55,9 +55,9 @@ _nextField (char **line)
     }
 
   // trim leading and trailing whitespace
-  while (isspace (*s))
+  while (isspace ((unsigned char) *s))
     s++;
-  while (e > s && isspace (e[-1]))
+  while (e > s && isspace ((unsigned char) e[-1]))
     *--e = 0;
 
   return s;
@@ -84,7 +84,7 @@ _scan_file (const char *fname, int (*scan) (char *))
     {
       linep = buf;
 
-      while (isspace (*linep))
+      while (isspace ((unsigned char) *linep))
 	linep++;		// ignore leading whitespace
 
       // strip off \r\n

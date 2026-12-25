@@ -189,7 +189,7 @@ B-PureOS10:
   extends: .pureosdebian
 
 B-Debian11:
-  image: debian:11-slim
+  image: debian/eol:bullseye
   extends: .pureosdebian
 
 B-Devuan5:

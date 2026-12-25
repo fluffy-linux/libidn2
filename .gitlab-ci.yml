@@ -786,7 +786,7 @@ S-Trisquel10:
   needs: [B-Trisquel11]
   before_script:
   - cat /etc/os-release
-  - sed -i 's,http://archive.trisquel.info/trisquel,http://ftp.acc.umu.se/mirror/trisquel/packages,' /etc/apt/sources.list
+  - sed -i 's,archive.trisquel.info/trisquel,ftp.acc.umu.se/mirror/trisquel/packages,' /etc/apt/sources.list
   - time apt-get update -q
   - time apt-get install -y -q eatmydata
   - time eatmydata apt-get install -y -q wget make gcc git autoconf automake libtool autopoint gettext gperf libunistring-dev gengetopt help2man texinfo abi-compliance-checker abigail-tools
@@ -1069,6 +1069,7 @@ Trisquel11:
   stage: test
   needs: [B-Trisquel11]
   before_script:
+  - sed -i 's,archive.trisquel.info/trisquel,ftp.acc.umu.se/mirror/trisquel/packages,' /etc/apt/sources.list
   - apt-get update -q
   - apt-get install -y -q make gcc
   script:
@@ -1082,6 +1083,7 @@ Trisquel12:
   stage: test
   needs: [B-Trisquel11]
   before_script:
+  - sed -i 's,archive.trisquel.info/trisquel,ftp.acc.umu.se/mirror/trisquel/packages,' /etc/apt/sources.list
   - apt-get update -q
   - apt-get install -y -q make gcc
   script:

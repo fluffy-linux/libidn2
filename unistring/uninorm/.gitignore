@@ -1,0 +1,15 @@
+/canonical-decomposition.c
+/composition-table-bounds.h
+/composition-table.gperf
+/composition.c
+/decompose-internal.c
+/decompose-internal.h
+/decomposition-table.c
+/decomposition-table.h
+/decomposition-table1.h
+/decomposition-table2.h
+/nfc.c
+/nfd.c
+/normalize-internal.h
+/u-normalize-internal.h
+/u32-normalize.c

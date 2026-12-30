@@ -1,0 +1,16 @@
+/bidi_of.c
+/bidi_of.h
+/bitmap.h
+/categ_M.c
+/categ_M.h
+/categ_none.c
+/categ_of.c
+/categ_of.h
+/categ_test.c
+/combiningclass.c
+/combiningclass.h
+/joiningtype_of.c
+/joiningtype_of.h
+/scripts.c
+/scripts.h
+/scripts_byname.gperf

@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/sw/perl/bin/perl
 
 # Copyright (C) 2011-2025 Simon Josefsson
 

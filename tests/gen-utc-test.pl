@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 #! -*-perl-*-
 
 # Copyright (C) 2011-2025 Simon Josefsson
